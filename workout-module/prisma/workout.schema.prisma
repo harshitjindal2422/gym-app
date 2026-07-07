@@ -1,0 +1,251 @@
+// ============================================================================
+// WORKOUT MANAGEMENT MODULE — Prisma schema fragment
+// ----------------------------------------------------------------------------
+// Merge these enums/models into your main schema.prisma, then run:
+//   npx prisma migrate dev --name add_workout_module
+//
+// REQUIRED: add reverse relations on your existing `Gym` model:
+//
+//   model Gym {
+//     ...
+//     workoutCategories WorkoutCategory[]
+//     exercises         Exercise[]
+//     workoutPlans      WorkoutPlan[]
+//     assignedWorkouts  AssignedWorkout[]
+//   }
+// ============================================================================
+
+enum WorkoutDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum WorkoutGoal {
+  WEIGHT_LOSS
+  MUSCLE_GAIN
+  ENDURANCE
+  FLEXIBILITY
+  GENERAL_FITNESS
+  REHABILITATION
+}
+
+enum WorkoutPlanStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum AssignedWorkoutStatus {
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+enum VideoSource {
+  UPLOAD
+  YOUTUBE
+  VIMEO
+  EXTERNAL
+}
+
+// ----------------------------------------------------------------------------
+// Workout Categories
+// gymId = null  -> global/system category (visible to every gym, read-only to staff)
+// gymId = <id>  -> gym-specific category, editable only by that gym's staff
+// ----------------------------------------------------------------------------
+model WorkoutCategory {
+  id          String   @id @default(uuid())
+  gymId       String?
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  gym       Gym?       @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  exercises Exercise[]
+
+  @@unique([gymId, name])
+  @@index([gymId])
+  @@map("workout_categories")
+}
+
+// ----------------------------------------------------------------------------
+// Exercise Library
+// gymId = null -> global exercise, shared across all tenants
+// ----------------------------------------------------------------------------
+model Exercise {
+  id                String            @id @default(uuid())
+  gymId             String?
+  categoryId        String
+  name              String
+  description       String?
+  instructions      String?
+  muscleGroups      String[]          @default([])
+  equipment         String[]          @default([])
+  difficulty        WorkoutDifficulty @default(BEGINNER)
+  caloriesPerMinute Float?
+  thumbnailUrl      String?
+  isActive          Boolean           @default(true)
+  createdBy         String
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  gym         Gym?                  @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  category    WorkoutCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  planEntries WorkoutPlanExercise[]
+  videos      WorkoutVideo[]
+
+  @@index([gymId])
+  @@index([categoryId])
+  @@map("exercises")
+}
+
+// ----------------------------------------------------------------------------
+// Workout Plans (templates or gym-specific programs)
+// ----------------------------------------------------------------------------
+model WorkoutPlan {
+  id            String            @id @default(uuid())
+  gymId         String
+  name          String
+  description   String?
+  goal          WorkoutGoal       @default(GENERAL_FITNESS)
+  difficulty    WorkoutDifficulty @default(BEGINNER)
+  durationWeeks Int               @default(4)
+  daysPerWeek   Int               @default(3)
+  status        WorkoutPlanStatus @default(DRAFT)
+  isTemplate    Boolean           @default(false)
+  createdBy     String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  gym         Gym                   @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  exercises   WorkoutPlanExercise[]
+  assignments AssignedWorkout[]
+  videos      WorkoutVideo[]
+
+  @@index([gymId])
+  @@index([status])
+  @@map("workout_plans")
+}
+
+model WorkoutPlanExercise {
+  id              String  @id @default(uuid())
+  workoutPlanId   String
+  exerciseId      String
+  dayNumber       Int
+  order           Int     @default(0)
+  sets            Int     @default(3)
+  reps            Int?
+  durationSeconds Int?
+  restSeconds     Int     @default(60)
+  notes           String?
+
+  workoutPlan WorkoutPlan @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  exercise    Exercise    @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@unique([workoutPlanId, dayNumber, order])
+  @@index([exerciseId])
+  @@map("workout_plan_exercises")
+}
+
+// ----------------------------------------------------------------------------
+// Assign Workout — a plan assigned to a specific member
+// ----------------------------------------------------------------------------
+model AssignedWorkout {
+  id              String                @id @default(uuid())
+  gymId           String
+  workoutPlanId   String
+  memberId        String
+  assignedBy      String
+  startDate       DateTime
+  endDate         DateTime?
+  status          AssignedWorkoutStatus @default(ASSIGNED)
+  progressPercent Int                   @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  gym         Gym              @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  workoutPlan WorkoutPlan      @relation(fields: [workoutPlanId], references: [id], onDelete: Restrict)
+  notes       TrainerNote[]
+  history     WorkoutHistory[]
+
+  @@index([gymId])
+  @@index([memberId])
+  @@index([workoutPlanId])
+  @@index([status])
+  @@map("assigned_workouts")
+}
+
+// ----------------------------------------------------------------------------
+// Trainer Notes on an assignment
+// ----------------------------------------------------------------------------
+model TrainerNote {
+  id                String   @id @default(uuid())
+  assignedWorkoutId String
+  trainerId         String
+  note              String
+  isPrivate         Boolean  @default(false) // true = staff-only, hidden from the member
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  assignedWorkout AssignedWorkout @relation(fields: [assignedWorkoutId], references: [id], onDelete: Cascade)
+
+  @@index([assignedWorkoutId])
+  @@index([trainerId])
+  @@map("trainer_notes")
+}
+
+// ----------------------------------------------------------------------------
+// Workout Videos — either uploaded (Cloudinary) or linked (YouTube/Vimeo/External)
+// Attached to either an Exercise or a WorkoutPlan.
+// ----------------------------------------------------------------------------
+model WorkoutVideo {
+  id                 String      @id @default(uuid())
+  exerciseId         String?
+  workoutPlanId      String?
+  title              String
+  description        String?
+  source             VideoSource @default(UPLOAD)
+  url                String
+  cloudinaryPublicId String?
+  thumbnailUrl       String?
+  durationSeconds    Int?
+  uploadedBy         String
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  exercise    Exercise?    @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  workoutPlan WorkoutPlan? @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+
+  @@index([exerciseId])
+  @@index([workoutPlanId])
+  @@map("workout_videos")
+}
+
+// ----------------------------------------------------------------------------
+// Workout History — a member's log of a completed session
+// ----------------------------------------------------------------------------
+model WorkoutHistory {
+  id                String   @id @default(uuid())
+  assignedWorkoutId String
+  memberId          String
+  dayNumber         Int
+  completedAt       DateTime @default(now())
+  durationMinutes   Int?
+  caloriesBurned    Float?
+  exercisesDone     Json? // [{ exerciseId, setsCompleted, repsCompleted, weightUsed }]
+  rating            Int? // 1-5 self-rating
+  feedback          String?
+  createdAt         DateTime @default(now())
+
+  assignedWorkout AssignedWorkout @relation(fields: [assignedWorkoutId], references: [id], onDelete: Cascade)
+
+  @@index([assignedWorkoutId])
+  @@index([memberId])
+  @@map("workout_history")
+}

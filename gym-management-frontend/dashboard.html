@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The New Day Fitness — Gym Management System</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <a href="index.html" class="brand" style="text-decoration: none; display: flex; align-items: center;">
+        <div class="brand-icon">
+          <i data-lucide="dumbbell"></i>
+        </div>
+        <div class="brand-text" style="display: flex; flex-direction: column;">
+          <h1 style="margin: 0; font-size: 1.15rem; color: #fff;">The New Day</h1>
+          <span style="margin: 0; font-size: 0.72rem; color: var(--accent-teal);">Jaipur Gym</span>
+        </div>
+      </a>
+
+      <nav class="nav-menu">
+        <a href="#dashboard" class="nav-link active" data-tab="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#members" class="nav-link" data-tab="members">
+          <i data-lucide="users"></i>
+          <span>Members</span>
+        </a>
+        <a href="#attendance" class="nav-link" data-tab="attendance">
+          <i data-lucide="calendar-check"></i>
+          <span>Attendance</span>
+        </a>
+        <a href="#payments" class="nav-link" data-tab="payments">
+          <i data-lucide="credit-card"></i>
+          <span>Payments</span>
+        </a>
+        <a href="#settings" class="nav-link" data-tab="settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="connection-badge disconnected" id="sidebar-connection">
+          <span class="dot"></span>
+          <span class="status-text">Backend Offline</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Header -->
+      <header class="header">
+        <button class="sidebar-toggle" id="btn-sidebar-toggle" aria-label="Toggle Sidebar">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="header-title">
+          <h2 id="page-title">Dashboard Overview</h2>
+          <p id="page-subtitle">Welcome back, Administrator. Here's what's happening today.</p>
+        </div>
+        
+        <div class="header-actions">
+          <div class="api-status-card" id="api-status-widget">
+            <span class="pulse-indicator disconnected" id="api-pulse"></span>
+            <div class="api-status-info">
+              <span class="api-label">API SERVER STATUS</span>
+              <span class="api-value" id="api-status-value">Checking connection...</span>
+            </div>
+          </div>
+          
+          <div class="profile-widget">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop" alt="Admin Profile" class="avatar" id="avatar-img">
+            <div class="profile-details">
+              <span class="name">Harshit</span>
+              <span class="role">Super Admin</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Views -->
+      <div class="content-body">
+        
+        <!-- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="content-view active">
+          <!-- Stat Grid -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-title">Total Active Members</span>
+                <span class="stat-icon purple"><i data-lucide="users"></i></span>
+              </div>
+              <div class="stat-value" id="stat-total-members">1,248</div>
+              <div class="stat-change positive">
+                <i data-lucide="trending-up"></i>
+                <span>+12.5% this month</span>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-title">Monthly Revenue</span>
+                <span class="stat-icon green"><i data-lucide="dollar-sign"></i></span>
+              </div>
+              <div class="stat-value" id="stat-revenue">₹248,500</div>
+              <div class="stat-change positive">
+                <i data-lucide="trending-up"></i>
+                <span>+8.2% from last month</span>
+              </div>
+            </div>
+            
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-title">Today's Attendance</span>
+                <span class="stat-icon teal"><i data-lucide="calendar"></i></span>
+              </div>
+              <div class="stat-value" id="stat-attendance">142</div>
+              <div class="stat-change negative">
+                <i data-lucide="trending-down"></i>
+                <span>-3.1% vs last Tuesday</span>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-title">Active Trainers</span>
+                <span class="stat-icon orange"><i data-lucide="award"></i></span>
+              </div>
+              <div class="stat-value" id="stat-trainers">18</div>
+              <div class="stat-change neutral">
+                <span>All trainers on duty</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts & Quick Actions -->
+          <div class="dashboard-grid">
+            <div class="chart-container card">
+              <div class="card-header">
+                <h3>Membership Growth & Check-ins</h3>
+                <span class="subtitle">Real-time dynamic activity log</span>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="growthChart"></canvas>
+              </div>
+            </div>
+
+            <div class="quick-actions-container card">
+              <div class="card-header">
+                <h3>Quick Management Actions</h3>
+                <span class="subtitle">Frequent administrative operations</span>
+              </div>
+              <div class="actions-list">
+                <button class="action-btn" id="btn-quick-add-member">
+                  <div class="action-btn-icon"><i data-lucide="user-plus"></i></div>
+                  <div class="action-btn-text">
+                    <h4>Onboard New Member</h4>
+                    <p>Register a new client and assign a membership plan</p>
+                  </div>
+                </button>
+                <button class="action-btn" id="btn-quick-checkin">
+                  <div class="action-btn-icon"><i data-lucide="check-circle2"></i></div>
+                  <div class="action-btn-text">
+                    <h4>Log Member Attendance</h4>
+                    <p>Manually check-in a member using their Member ID</p>
+                  </div>
+                </button>
+                <button class="action-btn" id="btn-quick-payment">
+                  <div class="action-btn-icon"><i data-lucide="receipt"></i></div>
+                  <div class="action-btn-text">
+                    <h4>Record Custom Payment</h4>
+                    <p>Collect fee payments and issue invoices instantly</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Check-ins -->
+          <div class="card full-width-card">
+            <div class="card-header-actions">
+              <div>
+                <h3>Recent Member Activity</h3>
+                <span class="subtitle">Live updates of current sessions in the gym</span>
+              </div>
+              <span class="badge badge-live">LIVE TRACKING</span>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Membership Plan</th>
+                    <th>Check-in Time</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-activity-tbody">
+                  <!-- JS populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- MEMBERS VIEW -->
+        <section id="view-members" class="content-view">
+          <div class="filter-header card">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="member-search" placeholder="Search members by name, email or phone...">
+            </div>
+            <div class="filter-actions">
+              <select id="filter-plan" class="styled-select">
+                <option value="all">All Plans</option>
+                <option value="FREE">Free</option>
+                <option value="BASIC">1 Month Plan</option>
+                <option value="PRO">3 Months Plan</option>
+                <option value="ENTERPRISE">1 Year Plan</option>
+              </select>
+              <select id="filter-status" class="styled-select">
+                <option value="all">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="EXPIRED">Expired</option>
+                <option value="PENDING">Pending</option>
+                <option value="FROZEN">Frozen</option>
+              </select>
+              <button class="btn btn-primary" id="btn-add-member-modal">
+                <i data-lucide="plus"></i>
+                <span>Add Member</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card full-width-card">
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Member ID</th>
+                    <th>Name / Contacts</th>
+                    <th>Membership Plan</th>
+                    <th>Status</th>
+                    <th>Start/End Date</th>
+                    <th>Auto Renew</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="members-list-tbody">
+                  <!-- JS populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ATTENDANCE VIEW -->
+        <section id="view-attendance" class="content-view">
+          <div class="attendance-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Manual Check-in Console</h3>
+                <span class="subtitle">Scan QR or enter member ID manually</span>
+              </div>
+              <form id="attendance-checkin-form" class="console-form">
+                <div class="form-group">
+                  <label for="checkin-member-id">Select Member</label>
+                  <select id="checkin-member-id" class="styled-select" required>
+                    <option value="" disabled selected>Choose a member to check-in...</option>
+                    <!-- JS populated -->
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="checkin-method">Check-in Method</label>
+                  <select id="checkin-method" class="styled-select">
+                    <option value="MANUAL">Manual Console Entry</option>
+                    <option value="QR_CODE">QR Code Scan</option>
+                    <option value="MOBILE_APP">Mobile App NFC</option>
+                    <option value="BIOMETRIC">Biometric Fingerprint</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                  <i data-lucide="check-circle2"></i>
+                  <span>Record Check-in</span>
+                </button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Peak Occupancy Hours</h3>
+                <span class="subtitle">Daily check-in distribution pattern</span>
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="occupancyChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card full-width-card">
+            <div class="card-header">
+              <h3>Today's Attendance History</h3>
+              <span class="subtitle">Logs of all member entries and exits for today</span>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Member ID</th>
+                    <th>Member Details</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Method</th>
+                    <th>Duration</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-list-tbody">
+                  <!-- JS populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAYMENTS VIEW -->
+        <section id="view-payments" class="content-view">
+          <div class="stats-grid mini-grid">
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-title">Invoiced Today</span>
+                <span class="stat-icon green"><i data-lucide="file-text"></i></span>
+              </div>
+              <div class="stat-value small-val" id="payment-stat-invoiced">₹12,500</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-title">Collected (UPI/Card)</span>
+                <span class="stat-icon teal"><i data-lucide="wallet"></i></span>
+              </div>
+              <div class="stat-value small-val" id="payment-stat-collected">₹236,000</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-title">Pending Invoices</span>
+                <span class="stat-icon orange"><i data-lucide="clock"></i></span>
+              </div>
+              <div class="stat-value small-val" id="payment-stat-pending">₹34,500</div>
+            </div>
+          </div>
+
+          <div class="filter-header card">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="payment-search" placeholder="Search by invoice number or member name...">
+            </div>
+            <div class="filter-actions">
+              <select id="filter-payment-method" class="styled-select">
+                <option value="all">All Methods</option>
+                <option value="UPI">UPI</option>
+                <option value="CARD">Card</option>
+                <option value="CASH">Cash</option>
+                <option value="NET_BANKING">Net Banking</option>
+              </select>
+              <select id="filter-payment-status" class="styled-select">
+                <option value="all">All Statuses</option>
+                <option value="SUCCESS">Success</option>
+                <option value="PENDING">Pending</option>
+                <option value="FAILED">Failed</option>
+                <option value="REFUNDED">Refunded</option>
+              </select>
+              <button class="btn btn-primary" id="btn-record-payment-modal">
+                <i data-lucide="plus"></i>
+                <span>New Invoice</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card full-width-card">
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Invoice No</th>
+                    <th>Member</th>
+                    <th>Method</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Due/Paid Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="payments-list-tbody">
+                  <!-- JS populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section id="view-settings" class="content-view">
+          <div class="settings-container">
+            <!-- Connection Settings -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Backend API Configuration</h3>
+                <span class="subtitle">Set and test API connection variables</span>
+              </div>
+              <div class="settings-box">
+                <div class="form-group">
+                  <label for="settings-api-url">API Server URL</label>
+                  <input type="text" id="settings-api-url" class="styled-input" value="http://localhost:5000">
+                  <p class="input-hint">The base domain/port where the Gym Management Express server is running.</p>
+                </div>
+                <div class="form-group">
+                  <label for="settings-gym-id">Default Gym (Tenant ID)</label>
+                  <input type="text" id="settings-gym-id" class="styled-input" placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000">
+                  <p class="input-hint">Multi-tenant scope ID. Set automatically once a database Gym record exists.</p>
+                </div>
+                
+                <div class="settings-actions">
+                  <button class="btn btn-secondary" id="btn-test-api">
+                    <i data-lucide="radio"></i>
+                    <span>Ping Health Check</span>
+                  </button>
+                  <button class="btn btn-primary" id="btn-save-api-settings">
+                    <i data-lucide="save"></i>
+                    <span>Save Configuration</span>
+                  </button>
+                </div>
+
+                <div class="console-box" id="settings-console">
+                  <span class="console-header">Console Output Logs</span>
+                  <pre class="console-output" id="settings-console-output">No logs yet. Run a ping check to debug server connectivity.</pre>
+                </div>
+              </div>
+            </div>
+
+            <!-- Gym Information Settings -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Gym Profile Settings</h3>
+                <span class="subtitle">Manage settings for your gym franchise location</span>
+              </div>
+              <div class="settings-box">
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="settings-gym-name">Gym Name</label>
+                    <input type="text" id="settings-gym-name" class="styled-input" value="The New Day Fitness">
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="settings-gym-slug">Slug (URL Segment)</label>
+                    <input type="text" id="settings-gym-slug" class="styled-input" value="the-new-day-fitness-murlipura" readonly>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="settings-gym-timezone">System Timezone</label>
+                    <select id="settings-gym-timezone" class="styled-select">
+                      <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                      <option value="America/New_York">America/New_York (EST)</option>
+                      <option value="UTC">UTC</option>
+                    </select>
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="settings-gym-currency">Default Currency</label>
+                    <select id="settings-gym-currency" class="styled-select">
+                      <option value="INR">Indian Rupee (₹)</option>
+                      <option value="USD">US Dollar ($)</option>
+                      <option value="EUR">Euro (€)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="settings-actions">
+                  <button class="btn btn-primary" id="btn-save-gym-settings">
+                    <i data-lucide="save"></i>
+                    <span>Save Gym Profile</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- Add Member Modal -->
+  <div class="modal-overlay" id="modal-member">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="member-modal-title">Onboard New Member</h3>
+        <button class="close-btn" id="btn-close-member-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="member-form">
+        <input type="hidden" id="member-form-id">
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="member-first-name">First Name</label>
+            <input type="text" id="member-first-name" class="styled-input" required placeholder="John">
+          </div>
+          <div class="form-group col-6">
+            <label for="member-last-name">Last Name</label>
+            <input type="text" id="member-last-name" class="styled-input" required placeholder="Doe">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="member-email">Email Address</label>
+          <input type="email" id="member-email" class="styled-input" required placeholder="johndoe@example.com">
+        </div>
+        <div class="form-group">
+          <label for="member-phone">Phone Number</label>
+          <input type="tel" id="member-phone" class="styled-input" required placeholder="+91 98765 43210">
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="member-plan">Membership Plan</label>
+            <select id="member-plan" class="styled-select" required>
+              <option value="BASIC">1 Month (₹3,000)</option>
+              <option value="PRO" selected>3 Months (₹6,000)</option>
+              <option value="ENTERPRISE">1 Year (₹9,000)</option>
+            </select>
+          </div>
+          <div class="form-group col-6">
+            <label for="member-start-date">Start Date</label>
+            <input type="date" id="member-start-date" class="styled-input" required>
+          </div>
+        </div>
+        <div class="form-checkbox">
+          <input type="checkbox" id="member-auto-renew" checked>
+          <label for="member-auto-renew">Enable Auto Renew on membership expiry</label>
+        </div>
+        
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-member-form">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record Invoice/Payment Modal -->
+  <div class="modal-overlay" id="modal-payment">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Record Member Payment</h3>
+        <button class="close-btn" id="btn-close-payment-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="payment-form">
+        <div class="form-group">
+          <label for="payment-member-id">Select Member</label>
+          <select id="payment-member-id" class="styled-select" required>
+            <option value="" disabled selected>Choose a member for billing...</option>
+            <!-- JS populated -->
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-6">
+            <label for="payment-amount">Amount (₹)</label>
+            <input type="number" id="payment-amount" class="styled-input" min="0" required placeholder="3000">
+          </div>
+          <div class="form-group col-6">
+            <label for="payment-method">Payment Method</label>
+            <select id="payment-method" class="styled-select" required>
+              <option value="UPI" selected>UPI Payment</option>
+              <option value="CARD">Credit/Debit Card</option>
+              <option value="CASH">Cash</option>
+              <option value="NET_BANKING">Net Banking</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="payment-status">Payment Status</label>
+          <select id="payment-status" class="styled-select" required>
+            <option value="SUCCESS" selected>Success (Completed)</option>
+            <option value="PENDING">Pending (Draft Invoice)</option>
+            <option value="FAILED">Failed</option>
+          </select>
+        </div>
+        
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-payment-form">Cancel</button>
+          <button type="submit" class="btn btn-primary">Generate Invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JavaScript logic -->
+  <script src="app.js"></script>
+</body>
+</html>
